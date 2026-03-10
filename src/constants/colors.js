@@ -1,25 +1,27 @@
 export default {
-  // Theme from new reference image
-  primary: '#0D47A1',       // Deep blue (Header & Main branding)
-  primaryLight: '#1976D2',  // Lighter blue for gradients
-  trivgooCoral: '#E8664A',  // TrivGoo brand color
-  bgGradientStart: '#0052D4',
-  bgGradientEnd: '#4364F7',
+  // Theme Metallic Red/Coral (From Gambar 1)
+  primary: '#C62828',       // Deep metallic red
+  primaryLight: '#E53935',  // Vibrant coral/red
+  trivgooCoral: '#FFCDD2',  // Light coral for contrast accents
 
-  // Service Colors
-  flightBlue: '#1565C0',
-  hotelLightBlue: '#0288D1',
-  tourOrange: '#E65100',
-  carGreen: '#00838F',
+  // Metallic Gradient Stops
+  bgGradientStart: '#8E0000', // Dark crimson
+  bgGradientMid: '#C81B1B',   // Core bright red
+  bgGradientEnd: '#E63946',   // Bright coral/red end
+
+  // Service Colors (Clean Flat)
+  flightBlue: '#1976D2',
+  hotelLightBlue: '#03A9F4',
+  tourOrange: '#FF9800',
+  carGreen: '#43A047',
 
   // UI Elements
   secondary: '#2D2D2D',
-  background: '#F0F4F8',    // Very light blue-grey bg
+  background: '#F8F9FA',    // Clean white/gray background
   white: '#FFFFFF',
-  textGray: '#757575',
-  textDark: '#212121',
-  border: '#E0E0E0',
-  success: '#4CAF50',
-  danger: '#D32F2F',        // Withdraw button color
+  textGray: '#8A8A8A',
+  textDark: '#1E1E1E',
+  border: '#EEEEEE',
+  success: '#00BFA5',       // Teal success
+  danger: '#D32F2F',        // Clear red
 };
-

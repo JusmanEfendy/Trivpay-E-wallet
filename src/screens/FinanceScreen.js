@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar } from 'react-native';
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, StatusBar, Animated, ScrollView } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,26 +19,64 @@ const transactions = [
     { id: 5, name: 'Beli Pulsa', amount: '- Rp 50.000', time: '7 Mar 2026', icon: 'phone-portrait', color: '#42A5F5' },
 ];
 
+const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
+
 const FinanceScreen = () => {
     const insets = useSafeAreaInsets();
+    const scrollY = useRef(new Animated.Value(0)).current;
+
+    // Animasi: Header Collapsing Behavior
+    const SCROLL_DISTANCE = 80;
+
+    const headerTranslateY = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, -60], // Menyisakan ruang untuk navbar kecil
+        extrapolate: 'clamp',
+    });
+
+    const subtitleOpacity = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE / 2],
+        outputRange: [1, 0], // Subtitle cepat menghilang saat awal scroll
+        extrapolate: 'clamp',
+    });
+
+    const titleScale = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [1, 0.75], // Mengecilkan font title
+        extrapolate: 'clamp',
+    });
+
+    const titleTranslateY = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, 40], // Memindahkan title ke bawah untuk menyeimbangkan header yang naik
+        extrapolate: 'clamp',
+    });
+
+    const titleTranslateX = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, -20], // Memindahkan sedikit ke kiri untuk mengimbangi scale-down dari titik tengah
+        extrapolate: 'clamp',
+    });
+
+    const vectorOpacity = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [1, 0], // Opsional: Vector background memudar agar navbar lebih bersih
+        extrapolate: 'clamp',
+    });
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor={Colors.primary} />
-            <LinearGradient
-                colors={[Colors.gradientStart, Colors.gradientEnd]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <Text style={styles.headerTitle}>Finance</Text>
-                <Text style={styles.headerSubtitle}>Ringkasan keuanganmu</Text>
-            </LinearGradient>
+            <StatusBar barStyle="light-content" backgroundColor={Colors.primary} translucent={true} />
 
-            <ScrollView
-                style={styles.scrollView}
+            <Animated.ScrollView
+                style={StyleSheet.absoluteFillObject}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 140 }]}
+                onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: true }
+                )}
+                scrollEventThrottle={16}
             >
                 {/* Finance Summary Cards */}
                 <ScrollView
@@ -74,7 +112,52 @@ const FinanceScreen = () => {
                         </Text>
                     </View>
                 ))}
-            </ScrollView>
+            </Animated.ScrollView>
+
+            <AnimatedGradient
+                colors={[Colors.bgGradientStart, Colors.bgGradientMid, Colors.bgGradientEnd]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[
+                    styles.header,
+                    {
+                        paddingTop: insets.top + 16,
+                        transform: [{ translateY: headerTranslateY }]
+                    }
+                ]}
+            >
+                {/* Flight Map Vectors Overlay (from HomeScreen) */}
+                <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: vectorOpacity }]}>
+                    <View style={styles.gridOverlay} />
+                    <View style={[styles.nodeDot, { top: '30%', left: '20%' }]} />
+                    <View style={[styles.nodeDot, { top: '65%', left: '75%' }]} />
+                    <View style={[styles.nodeDot, { top: '45%', left: '60%' }]} />
+                    <Ionicons name="airplane" size={24} color={Colors.white} style={[styles.vectorPlane, { top: '25%', left: '28%', transform: [{ rotate: '45deg' }] }]} />
+                </Animated.View>
+
+                {/* Dark Dim Overlay for Text Legibility */}
+                <Animated.View style={[styles.darkOverlay, { opacity: vectorOpacity }]} />
+
+                <View style={styles.headerContentContainer}>
+                    <Animated.Text
+                        style={[
+                            styles.headerTitle,
+                            {
+                                transform: [
+                                    { translateY: titleTranslateY },
+                                    { translateX: titleTranslateX },
+                                    { scale: titleScale }
+                                ]
+                            }
+                        ]}
+                    >
+                        Finance
+                    </Animated.Text>
+                    <Animated.Text style={[styles.headerSubtitle, { opacity: subtitleOpacity }]}>
+                        Ringkasan keuanganmu
+                    </Animated.Text>
+                </View>
+            </AnimatedGradient>
         </View>
     );
 };
@@ -85,18 +168,30 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
     },
     header: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 140, // Set fixed height to control safe overlap
+        zIndex: 10,
         paddingHorizontal: 20,
         paddingBottom: 24,
+        overflow: 'hidden',
+    },
+    headerContentContainer: {
+        zIndex: 1, // ensure text sits above vectors
     },
     headerTitle: {
-        fontSize: 24,
-        fontWeight: '800',
+        fontSize: 28,
+        fontWeight: '900',
         color: Colors.white,
         marginBottom: 4,
+        letterSpacing: -0.5,
     },
     headerSubtitle: {
         fontSize: 14,
-        color: 'rgba(255,255,255,0.8)',
+        color: 'rgba(255,255,255,0.9)',
+        fontWeight: '500',
     },
     scrollView: {
         flex: 1,
@@ -187,6 +282,37 @@ const styles = StyleSheet.create({
     txAmount: {
         fontSize: 14,
         fontWeight: '700',
+    },
+    // Pattern Overlays
+    gridOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        opacity: 0.1,
+        borderWidth: 1,
+        borderColor: Colors.white,
+        borderStyle: 'dashed',
+        borderRadius: 200,
+        transform: [{ scaleX: 2 }, { scaleY: 0.8 }],
+    },
+    nodeDot: {
+        position: 'absolute',
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: Colors.tourOrange,
+        shadowColor: '#FFD54F',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.8,
+        shadowRadius: 6,
+        elevation: 4,
+    },
+    vectorPlane: {
+        position: 'absolute',
+        opacity: 0.9,
+    },
+    darkOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: 'rgba(0, 0, 0, 0.25)', // Slight dark tint to improve text contrast
+        zIndex: 0,
     },
 });
 

@@ -1,5 +1,5 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView, StatusBar, TouchableOpacity } from 'react-native';
+import React, { useRef } from 'react';
+import { View, Text, StyleSheet, StatusBar, TouchableOpacity, Animated } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,43 +15,64 @@ const menuItems = [
     { id: 7, icon: 'information-circle-outline', label: 'Tentang TrivPay', color: '#E8664A' },
 ];
 
+const AnimatedGradient = Animated.createAnimatedComponent(LinearGradient);
+
 const ProfileScreen = () => {
     const insets = useSafeAreaInsets();
+    const scrollY = useRef(new Animated.Value(0)).current;
+
+    // Animasi: Header Collapsing Behavior
+    const SCROLL_DISTANCE = 80;
+
+    const headerTranslateY = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, -60], // Menyisakan ruang untuk navbar kecil
+        extrapolate: 'clamp',
+    });
+
+    const badgeOpacity = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE / 2],
+        outputRange: [1, 0], // Badge cepat menghilang saat awal scroll
+        extrapolate: 'clamp',
+    });
+
+    const avatarScale = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [1, 0.75], // Mengecilkan avatar dan text
+        extrapolate: 'clamp',
+    });
+
+    const avatarTranslateY = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, 40], // Memindahkan title ke bawah menyeimbangkan header yang naik
+        extrapolate: 'clamp',
+    });
+
+    const avatarTranslateX = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [0, -20], // Memindahkan sedikit ke kiri 
+        extrapolate: 'clamp',
+    });
+
+    const vectorOpacity = scrollY.interpolate({
+        inputRange: [0, SCROLL_DISTANCE],
+        outputRange: [1, 0], // Opsional: Vector background memudar
+        extrapolate: 'clamp',
+    });
 
     return (
         <View style={styles.container}>
-            <StatusBar barStyle="light-content" backgroundColor={Colors.primary} />
-            <LinearGradient
-                colors={[Colors.gradientStart, Colors.gradientEnd]}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 1 }}
-                style={[styles.header, { paddingTop: insets.top + 16 }]}
-            >
-                <View style={styles.avatarContainer}>
-                    <LinearGradient
-                        colors={['#FF8A65', '#E8664A']}
-                        style={styles.avatar}
-                    >
-                        <Text style={styles.avatarText}>JP</Text>
-                    </LinearGradient>
-                    <View style={styles.userInfo}>
-                        <Text style={styles.userName}>John Pratama</Text>
-                        <Text style={styles.userPhone}>+62 812-3456-7890</Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={22} color="rgba(255,255,255,0.7)" />
-                </View>
+            <StatusBar barStyle="light-content" backgroundColor={Colors.primary} translucent={true} />
 
-                {/* Verification Badge */}
-                <View style={styles.badge}>
-                    <Ionicons name="shield-checkmark" size={16} color="#4CAF50" />
-                    <Text style={styles.badgeText}>Akun Terverifikasi</Text>
-                </View>
-            </LinearGradient>
-
-            <ScrollView
-                style={styles.scrollView}
+            <Animated.ScrollView
+                style={StyleSheet.absoluteFillObject}
                 showsVerticalScrollIndicator={false}
-                contentContainerStyle={styles.scrollContent}
+                contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 160 }]}
+                onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: true }
+                )}
+                scrollEventThrottle={16}
             >
                 {/* Menu Items */}
                 <View style={styles.menuContainer}>
@@ -73,7 +94,65 @@ const ProfileScreen = () => {
                 </TouchableOpacity>
 
                 <Text style={styles.version}>TrivPay v1.0.0</Text>
-            </ScrollView>
+            </Animated.ScrollView>
+
+            <AnimatedGradient
+                colors={[Colors.bgGradientStart, Colors.bgGradientMid, Colors.bgGradientEnd]}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={[
+                    styles.header,
+                    {
+                        paddingTop: insets.top + 16,
+                        transform: [{ translateY: headerTranslateY }]
+                    }
+                ]}
+            >
+                {/* Flight Map Vectors Overlay (from HomeScreen) */}
+                <Animated.View style={[StyleSheet.absoluteFillObject, { opacity: vectorOpacity }]}>
+                    <View style={styles.gridOverlay} />
+                    <View style={[styles.nodeDot, { top: '30%', left: '20%' }]} />
+                    <View style={[styles.nodeDot, { top: '65%', left: '75%' }]} />
+                    <View style={[styles.nodeDot, { top: '45%', left: '60%' }]} />
+                    <Ionicons name="airplane" size={24} color={Colors.white} style={[styles.vectorPlane, { top: '25%', left: '28%', transform: [{ rotate: '45deg' }] }]} />
+                </Animated.View>
+
+                {/* Dark Dim Overlay for Text Legibility */}
+                <Animated.View style={[styles.darkOverlay, { opacity: vectorOpacity }]} />
+
+                <View style={styles.headerContentContainer}>
+                    <Animated.View
+                        style={[
+                            styles.avatarContainer,
+                            {
+                                transform: [
+                                    { translateY: avatarTranslateY },
+                                    { translateX: avatarTranslateX },
+                                    { scale: avatarScale }
+                                ]
+                            }
+                        ]}
+                    >
+                        <LinearGradient
+                            colors={['#FF8A65', '#E8664A']}
+                            style={styles.avatar}
+                        >
+                            <Text style={styles.avatarText}>JP</Text>
+                        </LinearGradient>
+                        <View style={styles.userInfo}>
+                            <Text style={styles.userName}>John Pratama</Text>
+                            <Text style={styles.userPhone}>+62 812-3456-7890</Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={22} color="rgba(255,255,255,0.7)" />
+                    </Animated.View>
+
+                    {/* Verification Badge */}
+                    <Animated.View style={[styles.badge, { opacity: badgeOpacity }]}>
+                        <Ionicons name="shield-checkmark" size={16} color="#4CAF50" />
+                        <Text style={styles.badgeText}>Akun Terverifikasi</Text>
+                    </Animated.View>
+                </View>
+            </AnimatedGradient>
         </View>
     );
 };
@@ -84,8 +163,18 @@ const styles = StyleSheet.create({
         backgroundColor: Colors.background,
     },
     header: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 160, // Set fixed height to control safe overlap
+        zIndex: 10,
         paddingHorizontal: 20,
         paddingBottom: 24,
+        overflow: 'hidden',
+    },
+    headerContentContainer: {
+        zIndex: 1, // ensure elements sit above vectors
     },
     avatarContainer: {
         flexDirection: 'row',
@@ -199,6 +288,37 @@ const styles = StyleSheet.create({
         fontSize: 12,
         color: Colors.textGray,
         marginTop: 20,
+    },
+    // Pattern Overlays
+    gridOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        opacity: 0.1,
+        borderWidth: 1,
+        borderColor: Colors.white,
+        borderStyle: 'dashed',
+        borderRadius: 200,
+        transform: [{ scaleX: 2 }, { scaleY: 0.8 }],
+    },
+    nodeDot: {
+        position: 'absolute',
+        width: 6,
+        height: 6,
+        borderRadius: 3,
+        backgroundColor: Colors.tourOrange,
+        shadowColor: '#FFD54F',
+        shadowOffset: { width: 0, height: 0 },
+        shadowOpacity: 0.8,
+        shadowRadius: 6,
+        elevation: 4,
+    },
+    vectorPlane: {
+        position: 'absolute',
+        opacity: 0.9,
+    },
+    darkOverlay: {
+        ...StyleSheet.absoluteFillObject,
+        backgroundColor: 'rgba(0, 0, 0, 0.25)', // Slight dark tint to improve text contrast
+        zIndex: 0,
     },
 });
 
